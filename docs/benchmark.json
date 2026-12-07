@@ -1,0 +1,18 @@
+{
+  "run": "26e4b2c1-6f45-44ef-8dd8-d4a1cb57c59f",
+  "started_at": "2026-12-07T07:14:22.998Z",
+  "orders": 60,
+  "concurrency": 6,
+  "accepted": 60,
+  "acceptance_errors": {},
+  "acceptance_seconds": 7.953,
+  "acceptance_orders_per_second": 7.544,
+  "api_average_ms": 761.86,
+  "api_p95_ms": 1232.224,
+  "delivered": 60,
+  "terminal_failures": 0,
+  "incomplete": 0,
+  "poll_errors": 0,
+  "end_to_end_seconds": 17.629,
+  "completed_orders_per_second": 3.403
+}
