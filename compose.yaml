@@ -17,6 +17,11 @@ x-app: &app
     migrate: {condition: service_completed_successfully}
     redis: {condition: service_healthy}
     broker: {condition: service_healthy}
+x-process-health: &process-health
+  test: ["CMD","node","-e","const s=require('fs').statSync('/tmp/fulfill-health');process.exit(Date.now()-s.mtimeMs<30000?0:1)"]
+  interval: 10s
+  timeout: 4s
+  retries: 3
 services:
   db:
     image: postgres:16.6-alpine
@@ -77,15 +82,23 @@ services:
     volumes: [./ops/nginx.conf:/etc/nginx/conf.d/default.conf:ro]
     depends_on:
       api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD","wget","-q","-O","/dev/null","http://127.0.0.1/live"]
+      interval: 15s
+      timeout: 4s
+      retries: 3
   worker:
     <<: *app
     command: ["node","src/worker.js"]
+    healthcheck: *process-health
   outbox:
     <<: *app
     command: ["node","src/outbox.js"]
+    healthcheck: *process-health
   scheduler:
     <<: *app
     command: ["node","src/scheduler.js"]
+    healthcheck: *process-health
   seed:
     <<: *app
     profiles: ["tools"]

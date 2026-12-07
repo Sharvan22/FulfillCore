@@ -1,0 +1,29 @@
+name: FulfillCore checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.0
+          cache: npm
+      - run: npm ci
+      - run: npm run env
+      - run: npx prisma generate
+      - run: npm test
+      - run: docker compose config --quiet
+      - run: docker compose build migrate
+      - run: docker compose -p fulfillcore-qa run --rm -e INTEGRATION_FIXTURES=1 api npm run test:integration
+      - run: docker compose -p fulfillcore-qa stop
+      - run: docker compose up -d --no-build --wait
+      - run: docker compose run --rm seed
+      - run: docker compose exec -T api node scripts/verify-seed.js
+      - run: npx playwright-core install --with-deps chromium
+      - run: node scripts/ui-smoke.js
+      - if: always()
+        run: docker compose ps -a
