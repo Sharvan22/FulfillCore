@@ -8,6 +8,7 @@ import { latency, errors, depth, register } from './metrics.js'
 export function makeApp(install = () => {}) {
   const app = express()
   app.disable('x-powered-by')
+  app.set('trust proxy',1)
   app.use(helmet())
   app.use((req,res,next) => {
     const incoming = req.get('x-correlation-id') || ''
@@ -54,9 +55,9 @@ export function makeApp(install = () => {}) {
   install(app)
   app.use((_req,res) => res.status(404).json({ error:'Not found' }))
   app.use((err,req,res,_next) => {
-    const status = err.name === 'ZodError' ? 400 : err.status || 500
+    const status = err.name === 'ZodError' ? 400 : err.code === 'P2002' ? 409 : err.status || 500
     if (status >= 500) log.error({cid:req.cid,code:err.code,name:err.name},'request failed')
-    res.status(status).json({ error:status >= 500 ? 'Service error' : err.name === 'ZodError' ? 'Invalid input' : err.message, correlation_id:req.cid })
+    res.status(status).json({ error:status >= 500 ? 'Service error' : err.code === 'P2002' ? 'Duplicate resource' : err.name === 'ZodError' ? 'Invalid input' : err.message, correlation_id:req.cid })
   })
   app.locals.close = async () => { if (broker) await broker.conn.close() }
   return app
