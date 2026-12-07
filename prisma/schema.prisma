@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model organization {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+}
+
+model actor {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  email String
+  password_hash String
+  role String
+  api_hash String?
+  @@unique([email])
+  @@unique([api_hash])
+  @@unique([org_id, id])
+}
+
+model warehouse {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  name String
+  location String
+  priority Int
+  regions String[]
+  active Boolean
+  @@unique([org_id, name])
+  @@unique([org_id, id])
+}
+
+model assignment {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  actor_id String @db.Uuid
+  warehouse_id String @db.Uuid
+  @@unique([actor_id, warehouse_id])
+  @@unique([org_id, id])
+}
+
+model product {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  sku String
+  name String
+  @@unique([org_id, sku])
+  @@unique([org_id, id])
+}
+
+model stock {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  product_id String @db.Uuid
+  warehouse_id String @db.Uuid
+  available Int
+  reserved Int
+  @@unique([org_id, warehouse_id, product_id])
+  @@unique([org_id, id])
+}
+
+model orders {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  external_id String
+  channel String
+  idem_key String
+  request_hash String
+  region String
+  state String
+  items Json
+  payment_mode String
+  shipping_mode String
+  crash_demo Boolean
+  created_at DateTime @db.Timestamptz(3) @default(now())
+  @@unique([org_id, idem_key])
+  @@unique([org_id, channel, external_id])
+  @@unique([org_id, id])
+}
+
+model reservation {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  order_id String @db.Uuid
+  stock_id String @db.Uuid
+  qty Int
+  state String
+  expires_at DateTime @db.Timestamptz(3)
+  @@unique([order_id, stock_id])
+  @@unique([org_id, id])
+}
+
+model movement {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  stock_id String @db.Uuid
+  order_id String? @db.Uuid
+  kind String
+  qty Int
+  reason String
+  created_at DateTime @db.Timestamptz(3) @default(now())
+  @@unique([order_id, stock_id, kind])
+  @@unique([org_id, id])
+}
+
+model history {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  order_id String @db.Uuid
+  from_state String?
+  to_state String
+  reason String
+  created_at DateTime @db.Timestamptz(3) @default(now())
+  @@unique([order_id, to_state])
+  @@unique([org_id, id])
+}
+
+model shipment {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  order_id String @db.Uuid
+  warehouse_id String @db.Uuid
+  status String
+  tracking String
+  due_at DateTime @db.Timestamptz(3)
+  @@unique([order_id, warehouse_id])
+  @@unique([org_id, id])
+}
+
+model operation {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  order_id String @db.Uuid
+  key String
+  kind String
+  status String
+  due_at DateTime @db.Timestamptz(3)
+  @@unique([org_id, key])
+  @@unique([org_id, id])
+}
+
+model outbox {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  order_id String @db.Uuid
+  type String
+  version Int
+  correlation_id String
+  payload Json
+  created_at DateTime @db.Timestamptz(3) @default(now())
+  available_at DateTime @db.Timestamptz(3)
+  sent_at DateTime? @db.Timestamptz(3)
+  attempt Int
+  @@unique([org_id, id])
+}
+
+model processed {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  event_id String @db.Uuid
+  worker_id String
+  created_at DateTime @db.Timestamptz(3) @default(now())
+  @@unique([event_id])
+  @@unique([org_id, id])
+}
+
+model recovery {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  event_id String @db.Uuid
+  worker_id String
+  redelivered Boolean
+  created_at DateTime @db.Timestamptz(3) @default(now())
+  @@unique([event_id])
+  @@unique([org_id, id])
+}
+
+model failed_job {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  event_id String @db.Uuid
+  message String
+  attempts Int
+  replayed Boolean
+  created_at DateTime @db.Timestamptz(3) @default(now())
+  @@unique([event_id])
+  @@unique([org_id, id])
+}
+
+model webhook {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  provider String
+  external_id String
+  order_id String @db.Uuid
+  created_at DateTime @db.Timestamptz(3) @default(now())
+  @@unique([org_id, provider, external_id])
+  @@unique([org_id, id])
+}
+
+model notification {
+  id String @id @default(uuid()) @db.Uuid
+  org_id String @db.Uuid
+  event_id String @db.Uuid
+  order_id String @db.Uuid
+  message String
+  @@unique([event_id])
+  @@unique([org_id, id])
+}
